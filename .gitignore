@@ -1,0 +1,10 @@
+# Local development, captures and offline build
+/_work/
+/AGENTS.md
+/借我一口气.html
+/node_modules/
+.env*
+.DS_Store
+Thumbs.db
+/借我一口气-*.mp4
+/借我一口气-*.jpg

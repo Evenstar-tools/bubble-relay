@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>借我一口气 · 深海接力</title>
+<meta name="description" content="两个人都要往下潜，救命的气泡却只往上飘。单人接力或双人同屏，穿过洋流，把彼此送到海底。">
+<meta property="og:title" content="借我一口气">
+<meta property="og:description" content="两个人都要往下潜，救命的气泡却只往上飘。单人接力或双人同屏，穿过洋流，把彼此送到海底。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://evenstar-tools.github.io/bubble-relay/">
+<meta property="og:image" content="https://evenstar-tools.github.io/bubble-relay/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+[hidden]{display:none!important}
+body,html{height:100%;overflow:hidden;margin:0;background:#020f20;color:#fff5cf;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 29%,#0a4557,#041930 57%,#020b18)}
+main{width:min(100vw,160vh);width:min(100vw,160dvh);aspect-ratio:8/5;position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;box-shadow:0 0 9vw #0006}
+canvas,.layer{position:absolute;width:100%;height:100%;inset:0;display:block}
+canvas{outline:none;touch-action:none}
+.layer{pointer-events:none}
+button{font-family:inherit;color:inherit;cursor:pointer;pointer-events:auto;transition:transform .18s,filter .18s,background-color .18s;outline-offset:.34cqw;font-weight:bold;border:0;background:none;padding:0;white-space:nowrap}
+button:focus-visible{outline:.22cqw solid #ffedb8}
+@media(hover:hover){button:hover{filter:brightness(1.16);transform:translateY(-.17cqw)}}
+button:active{transform:translateY(.1cqw) scale(.97)}
+.tools{position:absolute;top:2.35cqw;right:2.65cqw;display:flex;gap:1cqw;z-index:9}
+.tool{border:.1cqw solid #c9fbf849;border-radius:50%;width:3.8cqw;height:3.8cqw;display:grid;place-items:center;background:#021d31a6;color:#e0fffa}
+.tool svg{width:52%;height:52%;overflow:visible}
+#sound.off .waves,#sound:not(.off) .off{display:none}
+#title{background:linear-gradient(90deg,#000d2585 0,#021a3145 35%,transparent 67%)}
+#mast{position:absolute;left:6.6cqw;top:17.8cqw;text-align:center;width:45.6cqw;filter:drop-shadow(0 .4cqw .6cqw #0014289c)}
+h1,h2,p{margin:0}
+h1{font-family:"STKaiti","KaiTi","Kaiti SC",serif;font-size:8.05cqw;line-height:1.25;letter-spacing:.23cqw;white-space:nowrap;color:#fff4cf;font-weight:bold;-webkit-text-stroke:.09cqw #fff2c9;text-shadow:0 .14cqw #ae7c37,0 .28cqw #805934,0 0 2cqw #ffe59545}
+.folio{display:flex;align-items:center;justify-content:center;gap:1.2cqw;font:600 1.09cqw/1 Georgia,serif;letter-spacing:.4cqw;color:#f6d997}
+.folio:before,.folio:after{content:"";display:block;height:1px;width:5cqw;background:linear-gradient(to right,transparent,#fdd581)}
+.folio:after{transform:rotate(180deg)}
+.tagline{color:#d6f4f0;font-size:1.65cqw;line-height:1.5;letter-spacing:.23cqw;margin-top:1.4cqw;text-shadow:0 .12cqw .25cqw #001523}
+.actions{display:flex;justify-content:center;align-items:center;gap:1.35cqw;margin-top:3.9cqw}
+.btn{font-size:1.8cqw;letter-spacing:.13cqw;display:inline-flex;align-items:center;justify-content:center;gap:.65cqw;height:5cqw;padding:0 2.35cqw;border-radius:3cqw;background:linear-gradient(#fff0b0,#f5bd5c);color:#063045;box-shadow:inset 0 0 0 .15cqw #fff1b8,inset 0 -.33cqw .6cqw #e28738aa,0 .32cqw 0 #9b612c,0 .58cqw 1.45cqw #00132270}
+.btn.alt{color:#fff1cc;background:#052b40b8;box-shadow:inset 0 0 0 .13cqw #ffe7afbf,0 .3cqw 1cqw #03142444}
+.btn svg{width:1.95cqw;height:1.95cqw}
+#keys,.support{font-size:1.35cqw;line-height:1.6;color:#c3e3e5;letter-spacing:.04cqw;font-weight:500}
+#keys{margin:1.75cqw -3cqw 0}
+#hud{position:absolute;top:2.4cqw;left:3.25cqw;text-shadow:0 .15cqw .6cqw #001324}
+#depth{font:600 2.6cqw/1 Georgia,serif;letter-spacing:.08cqw;color:#e3ffff}
+#depth:after{content:' m';color:#c5e7e9;font-size:1.6cqw}
+#route{display:flex;gap:.45cqw;margin-top:.9cqw}
+#route b{width:1.6cqw;height:.37cqw;border-radius:.4cqw;background:#bcf1f44a;box-shadow:0 0 .35cqw #021528}
+#route b.on{background:#ffd878;box-shadow:0 0 .54cqw #ffbc4c7a}
+#cue{position:absolute;bottom:3.6cqw;left:0;text-align:center;width:100%;text-shadow:0 .14cqw .5cqw #001324,0 0 .7cqw #001324;letter-spacing:.1cqw;font-size:1.82cqw;color:#effffb;font-weight:bold}
+#cue small{display:block;color:#c8e8ec;margin-top:.8cqw;font-size:1.35cqw;font-weight:500;letter-spacing:.04cqw}
+#send{border-radius:5cqw;border:.12cqw solid #ffdf99bd;background:#082538c9;padding:.45cqw 1.45cqw;display:inline-flex;align-items:center;font-size:1.68cqw;gap:.9cqw;color:#ffe29a;letter-spacing:.12cqw;margin-left:1.2cqw}
+#send kbd{background:#ffe59f;color:#193848;font:600 1.32cqw/1.65 "Microsoft YaHei",sans-serif;border-radius:.5cqw;padding:0 .72cqw;letter-spacing:.04cqw}
+#sheet{background:radial-gradient(ellipse at 50% 53%,#001b2bea,#03173098 52%,#03152885);pointer-events:auto;display:grid;place-items:center;text-align:center;animation:show .34s both}
+@keyframes show{from{opacity:0}to{opacity:1}}
+#sheet h2{font:700 5.3cqw/1.4 "STKaiti","KaiTi","Kaiti SC",serif;color:#ffefc4;text-shadow:0 .24cqw .2cqw #051228}
+#sheet .support{font-size:1.65cqw;margin-top:1.05cqw}
+#sheet .actions{margin-top:3.05cqw}
+#sheet.won{background:linear-gradient(#001124bb,#02223d8a 45%,transparent 72%);align-items:start;padding-top:7.9cqw}
+#sheet.won h2{font-size:4.6cqw}
+#sheet.won .actions{margin-top:2.2cqw}
+#sheet.won .btn{height:4.35cqw;font-size:1.6cqw}
+#resumeNote{margin-top:2.4cqw;font-size:1.45cqw;color:#bfdde5}
+#goHome{font-size:1.4cqw;color:#dbf1f6;padding:.65cqw 1.4cqw}
+.touch #cue{font-size:2.3cqw;bottom:3.3cqw;letter-spacing:.02cqw}
+.touch #cue small,.touch #keys{font-size:1.75cqw}
+.touch #send{padding:.85cqw 2cqw;font-size:2.05cqw}
+.touch .tool{width:5.65cqw;height:5.65cqw}
+.touch #keys{margin-inline:-4cqw}
+#vertical{display:none}
+@media(max-aspect-ratio:4/5){
+  #vertical{display:block;position:fixed;top:calc(50dvh + 36vw);font-size:14px;color:#aed1d7;letter-spacing:1px;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="bay">
+<canvas width="1200" height="750" tabindex="0" id="water" aria-label="海底接力。左右控制潜水员，送出气泡，接住后游向下一处气泉。"></canvas>
+<div id="title" class="layer">
+<div id="mast">
+<h1>借我一口气</h1>
+<div class="folio">A BREATH BETWEEN US</div>
+<p class="tagline">我们要往下，气泡却只往上。</p>
+<div class="actions">
+<button id="one" class="btn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4Q5 1 8 3L21 11Q22 12 21 13L8 21Q5 23 5 20Z"/></svg>单人下潜</button>
+<button id="two" class="btn alt"><svg viewBox="0 0 28 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="7" r="4.5"/><circle cx="20" cy="8" r="4"/><path d="M0 21a9 9 0 1 1 18 0zM16 14a8 8 0 0 1 12 7h-8a11 11 0 0 0-4-7z"/></svg>双人同屏</button>
+</div>
+<p id="keys"></p>
+</div>
+</div>
+<div id="dive" class="layer" hidden>
+<div id="hud"><div id="depth"></div><div id="route"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+<div id="cue"><span id="hint"></span><button id="send"><kbd>空格</kbd>送气</button><small id="extra"></small></div>
+</div>
+<div id="sheet" class="layer" hidden>
+<section><h2 id="status"></h2><p id="result" class="support"></p><div class="actions"><button class="btn" id="again"></button><button class="btn alt" id="other"></button></div><div id="resumeNote"><button id="goHome">回到海面</button></div></section>
+</div>
+<div class="tools">
+<button id="sound" class="tool" aria-label="关闭声音" title="关闭声音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor" stroke="none"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="pause" hidden class="tool" aria-label="暂停" title="暂停 · Esc"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg></button>
+</div>
+<img id="seabed" alt="" hidden src="SEA_DATA">
+</main>
+<p id="vertical">横过来，海底会更宽。</p>
+<!--CODE-->
+</body></html>
