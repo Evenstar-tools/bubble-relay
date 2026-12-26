@@ -250,7 +250,7 @@
     return p;
   }
 
-  function leg(c, side, p, sleeve) {
+  function leg(c, side, p, sleeve, tips, pitch) {
     const strength = 0.12 + p.speed * 0.24 + p.panic * 0.08;
     const kick = side * strength * sin(p.phase);
     const hip = -side * 0.18 + kick - 0.18 * p.dir;
@@ -268,6 +268,10 @@
     stamp(c, sleeve, kx, ky, knee, 0.85, 0.44);
     stamp(c, sleeve, x, y, hip, 1.06, 0.72);
     stamp(c, 'fin', fx, fy, fin, side * 0.9, 0.88);
+    if (tips) {
+      const tx = fx - 20 * sin(fin), ty = fy + 20 * cos(fin);
+      tips.push({x: tx * cos(pitch) - ty * sin(pitch), y: tx * sin(pitch) + ty * cos(pitch)});
+    }
   }
 
   function arm(c, side, p, sleeve, pitch) {
@@ -302,7 +306,7 @@
     stamp(c, 'cuff', wx, wy, b, 0.94, 0.95);
   }
 
-  function face(c, p, breath, t, id) {
+  function face(c, p, breath, t, id, happy) {
     const gaze = mix(p.dir, p.ax, p.reach * 0.57);
     const look = mix(0.67 * p.vy, p.ay, p.reach) + breath * 0.055;
     const tilt = (look * 0.36 - 0.08) * p.dir + breath * 0.027;
@@ -319,7 +323,15 @@
     stamp(c, 'visor', 0, 0);
     for (const side of [-1, 1]) {
       const size = 1 + 0.16 * p.panic;
-      stamp(c, 'eye', side * 5.85 + 2.8 * gaze, 1.15 + 3.45 * look, -0.13 * p.dir, size, blink * size);
+      const x = side * 5.85 + 2.8 * gaze, y = 1.15 + 3.45 * look;
+      if (happy) {
+        c.strokeStyle = '#ffed9c';
+        c.lineWidth = 2.7;
+        c.beginPath();
+        c.moveTo(x - 3, y + 1.4);
+        c.quadraticCurveTo(x, y - 4.9, x + 3, y + 1.4);
+        c.stroke();
+      } else stamp(c, 'eye', x, y, -0.13 * p.dir, size, blink * size);
     }
     c.restore();
   }
@@ -340,15 +352,15 @@
     c.scale(d.scale ?? 1, d.scale ?? 1);
     c.save();
     c.rotate(pitch);
-    leg(c, -1, p, sleeve);
-    leg(c, 1, p, sleeve);
+    leg(c, -1, p, sleeve, d.tips, pitch);
+    leg(c, 1, p, sleeve, d.tips, pitch);
     stamp(c, 'tank', -18 * p.dir, 31, p.dir * 0.13);
     stamp(c, 'coat' + id, 0, 30, 0, 1 + breath * 0.018, 1);
     arm(c, -1, p, sleeve, pitch);
     arm(c, 1, p, sleeve, pitch);
     stamp(c, 'collar', 0, 21.7);
     c.restore();
-    face(c, p, breath, t, id);
+    face(c, p, breath, t, id, d.happy);
     c.restore();
   };
 })();

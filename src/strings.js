@@ -41,12 +41,12 @@ const diveCopy=(()=>{
   const diver=id=>id?pick('蓝','Blue'):pick('红','Red');
   return {
     soloHelp:pick('A D 或 ← → 游泳　·　空格送气　·　自动换人','A/D or ← → to swim  ·  Space to pass air and switch divers'),
-    touchHelp:pick('左右拖动游泳，点「送气」后换人','Drag to swim  ·  Tap “Pass air” to switch divers'),
+    touchHelp:pick('左右拖动游泳　·　送气后自动换人','Drag to swim  ·  Passing switches divers'),
     duoHelp:pick('红  A D 移动 · 空格送气　　蓝  ← → 移动 · 回车送气','Red  A/D to swim, Space to pass   ·   Blue  ← → to swim, Enter to pass'),
     soloKeys:pick('← → 游泳　·　空格送气　·　自动换人','← → to swim  ·  Space to pass air and switch divers'),
     duoKeys:pick('红  A D ＋ 空格　　 蓝  ← → ＋ 回车','Red  A/D + Space   ·   Blue  ← → + Enter'),
     touchKeys:pick('左右拖动游泳　·　送气后自动换人','Drag to swim  ·  Pass air to switch divers'),
-    touchDuo:pick('双人同屏需外接键盘','Local co-op requires a keyboard'),
+    touchDuo:pick('一人拖一个潜水员，下方的人点「送气」','Drag one diver each. The lower diver taps “Pass air”.'),
     unmute:pick('打开声音','Unmute'),
     mute:pick('关闭声音','Mute'),
     won:pick('两个人，都到了。','We both made it.'),
@@ -66,6 +66,8 @@ const diveCopy=(()=>{
     last:pick('最后一次交接','One last pass'),
     aligned:pick('已经对准了','Lined up!'),
     below:pick('游到同伴下方','Swim below your partner'),
+    firstPass:pick('把气泡送给同伴','Send a bubble to your partner'),
+    meet:pick('迎上去接，借力下潜','Swim to the bubble for a faster dive'),
     right:pick('水流会把气泡推向右边','The current pushes right'),
     left:pick('水流会把气泡推向左边','The current pushes left'),
     gap:pick('看准空隙','Wait for an opening'),
@@ -81,6 +83,12 @@ const diveCopy=(()=>{
     },
     outOfAir(id,level){
       return diver(id)+pick('潜水员耗尽了氧气　·　已完成 '+level+' / 6 次交接',' ran out of air  ·  '+level+'/6 passes complete')
+    },
+    pace(diff,best){
+      if(diff===null)return pick('纪录 '+best.toFixed(1)+' 秒','Best '+best.toFixed(1)+' s');
+      if(!diff)return pick('与纪录持平','On pace');
+      const delta=(Math.abs(diff)/10).toFixed(1);
+      return diff>0?pick('快 '+delta+' 秒',delta+' s ahead'):pick('慢 '+delta+' 秒',delta+' s behind')
     },
     score(duo,time,perfect,diff){
       const parts=[(duo?pick('双人','Co-op'):pick('单人','Solo'))+' '+time.toFixed(1)+pick(' 秒',' s')];

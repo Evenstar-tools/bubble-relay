@@ -1,267 +1,364 @@
 (() => {
   'use strict';
 
-  // D 大调五声音阶。两人的接气音分别停在 A 和 D，合起来是开场的动机。
+  // The three recordings are embedded by build.cjs. No network or autoplay.
+  const bank = /*SOUND_BANK*/{};
+  const sounds = {};
+  const clips = {
+    plunge:[0,.94], out:[1,.324], in:[1.35,.307], valve:[1.7,1.636],
+    left:[3.4,.584], right:[4,.595], latch:[4.61,.532]
+  };
   const hz = n => 440 * 2 ** ((n - 69) / 12);
-  const score = [
-    [[38, 57, 64], [[1.4, 62], [2.13, 69], [3.72, 74]]],
-    [[35, 54, 62], [[.84, 71], [2.3, 69], [3.1, 66], [5.51, 64]]],
-    [[31, 50, 59], [[2.34, 62], [3.08, 66], [5.36, 69]]],
-    [[33, 52, 62], [[1.52, 64], [2.3, 59]]],
-    [[38, 54, 62], [[.86, 69], [1.57, 74], [3.85, 76], [4.57, 74]]],
-    [[35, 50, 57], [[2.3, 66], [3.88, 64], [4.69, 62]]],
-    [[31, 50, 64], [[.84, 59], [2.3, 62], [3.09, 69]]],
-    [[33, 52, 59], [[1.53, 66], [2.31, 64], [4.62, 62]]]
-  ];
-  let ctx, noise, room, scene, sleep;
-  let muted = false, paused = false, risk = 0, phrase = 0;
+  const place = x => Math.max(-.78, Math.min(.78, (x - 600) / 615));
+  let ctx, master, mix, hall, tide, stream, scene, sleep;
+  let muted = false, paused = false, hidden = document.hidden;
+  let state = 'surface', leg = 0, risk = 0, current = 0;
+  let lastStroke = [0, 0], variant = 0, dives = 0;
 
-  // 海流和混响只在首次手势生成，独立噪声序列不影响游戏随机数。
-  function buffers() {
-    let seed = 527;
-    const white = () => (seed = seed * 16807 % 2147483647) / 1073741824 - 1;
-    const rate = ctx.sampleRate;
-    noise = ctx.createBuffer(1, rate * 3, rate);
-    room = ctx.createBuffer(2, Math.floor(rate * 2.4), rate);
-    const water = noise.getChannelData(0);
-    for (let i = 0; i < water.length; i++) water[i] = white();
-    for (let side = 0; side < 2; side++) {
-      const impulse = room.getChannelData(side);
-      for (let i = 0; i < impulse.length; i++) {
-        const t = i / rate - .025;
-        if (t > 0) impulse[i] = white() * Math.min(1, t * 40) * Math.exp(-2.95 * t);
-      }
-    }
+  function gain(destination, amount) {
+    const node = ctx.createGain();
+    node.gain.value = amount;
+    node.connect(destination);
+    return node;
   }
 
-  function gain(to, amount) {
-    const g = ctx.createGain();
-    g.gain.value = amount;
-    g.connect(to);
-    return g;
+  function pan(destination, amount) {
+    if (!amount || !ctx.createStereoPanner) return destination;
+    const p = ctx.createStereoPanner();
+    p.pan.value = amount;
+    p.connect(destination);
+    return p;
   }
 
-  function filter(to, type, frequency, q = .6) {
+  function filter(destination, frequency) {
     const f = ctx.createBiquadFilter();
-    f.type = type;
+    f.type = 'lowpass';
     f.frequency.value = frequency;
-    f.Q.value = q;
-    f.connect(to);
+    f.Q.value = -.5;
+    f.connect(destination);
     return f;
   }
 
-  function openScene() {
-    const live = new Set();
-    const main = gain(ctx.destination, 0);
-    const mix = ctx.createDynamicsCompressor();
-    mix.threshold.value = -11;
-    mix.knee.value = 10;
-    mix.ratio.value = 5;
-    mix.connect(main);
-    const hall = ctx.createConvolver();
-    hall.buffer = room;
-    hall.connect(filter(gain(mix, .65), 'lowpass', 2400));
-    const music = gain(mix, 1), effects = gain(mix, 1);
-    music.connect(hall);
-    effects.connect(gain(hall, .58));
-    main.gain.linearRampToValueAtTime(.84, ctx.currentTime + .025);
-
-    function run(node, to, t, duration) {
-      node.connect(to);
-      live.add(node);
-      node.onended = () => live.delete(node);
-      node.start(t);
-      if (duration) node.stop(t + duration);
-    }
-
-    function voice(bus, t, f, volume, attack, length, pan = 0, end = f) {
-      if (pan && ctx.createStereoPanner) {
-        const p = ctx.createStereoPanner();
-        p.pan.value = pan;
-        p.connect(bus);
-        bus = p;
-      }
-      const osc = ctx.createOscillator();
-      osc.frequency.setValueAtTime(f, t);
-      if (end !== f) osc.frequency.exponentialRampToValueAtTime(end, t + length * .57);
-      const env = gain(bus, 0);
-      const a = env.gain;
-      a.setValueAtTime(0, t);
-      a.linearRampToValueAtTime(volume, t + attack);
-      if (attack > .4) a.linearRampToValueAtTime(volume * .69, t + length * .61);
-      else a.exponentialRampToValueAtTime(.00004, t + length * .99);
-      a.linearRampToValueAtTime(0, t + length);
-      run(osc, env, t, length);
-    }
-
-    // 类似毡槌敲击的短泛音比基音先消散。
-    function bell(bus, t, note, strength, pan, length = 3.1) {
-      const f = hz(note);
-      voice(bus, t, f, strength, .013, length, pan, f * .998);
-      voice(bus, t, f * 2.006, strength * .29, .007, length * .42, pan);
-      voice(bus, t, f * 4.073, strength * .09, .003, length * .125, pan);
-    }
-
-    function water(t, strength, length, frequency) {
-      const src = ctx.createBufferSource();
-      src.buffer = noise;
-      src.loop = true;
-      const env = gain(mix, 0);
-      env.gain.setValueAtTime(0, t);
-      env.gain.linearRampToValueAtTime(strength, t + length * .29);
-      env.gain.linearRampToValueAtTime(0, t + length);
-      const band = filter(env, 'bandpass', frequency, .95);
-      band.frequency.setValueAtTime(frequency, t);
-      band.frequency.exponentialRampToValueAtTime(frequency * .43, t + length);
-      run(src, band, t, length);
-    }
-
-    let next = ctx.currentTime + .15, beat = 0, lastRisk = 0;
-    function schedule() {
-      const now = ctx.currentTime;
-      if (risk !== lastRisk) {
-        music.gain.setTargetAtTime(1 - risk * .49, now, .35);
-        lastRisk = risk;
-      }
-      if (next < now + .28) {
-        const t = Math.max(now, next);
-        const [chord, notes] = score[phrase % score.length];
-        const reprise = Math.floor(phrase / score.length) % 2;
-        chord.forEach((n, i) => {
-          const f = hz(n);
-          const pan = [0, -.42, .42][i], volume = [.024, .013, .0085][i];
-          voice(music, t + i * .21, f, volume, 2.2, 10.3, pan, f * .997);
-          voice(music, t + i * .29, f * 2.006, volume * .4, 2.9, 9.5, -pan);
-        });
-        notes.forEach(([offset, n], i) => {
-          if (reprise && i === 1 && phrase % 2) return;
-          bell(music, t + offset, n, i ? .025 : .032, (phrase + reprise) % 2 ? .26 : -.26, 4.6);
-        });
-        water(t, .083, 10.8, 185);
-        water(t + 2.7, .025, 5.3, 682);
-        next = t + (reprise ? 8.35 : 7.8);
-        phrase++;
-      }
-      if (risk > .32 && beat < now + .08) {
-        const t = Math.max(now, beat);
-        const volume = (risk - .32) * .145;
-        voice(mix, t, 106, volume, .021, .45, 0, 51);
-        voice(mix, t + .183, 134, volume * .51, .03, .36, 0, 72);
-        beat = t + 1.48 - risk * .79;
-      }
-    }
-    schedule();
-    const timer = setInterval(schedule, 100);
-
-    function play(name, id) {
-      const t = ctx.currentTime + .005;
-      const pan = id ? .22 : -.22;
-      const ring = (n, delay, v, len) => bell(effects, t + delay, n, v, pan, len);
-      const drop = (f, delay, v, length, ratio = 1.7) =>
-        voice(effects, t + delay, f, v, .005, length, pan, f * ratio);
-      switch (name) {
-        case 'start':
-          water(t, .14, 1.32, 580);
-          ring(50, 0, .09, 3.9); ring(57, .22, .065); ring(62, .61, .054);
-          break;
-        case 'swap':
-          drop(id ? 288 : 390, 0, .057, .18, id ? 1.38 : .75);
-          break;
-        case 'send':
-          water(t, .145, .4, 930);
-          drop(id ? 186 : 147, 0, .123, .21, 1.95);
-          drop(id ? 337 : 280, .07, .049, .16);
-          break;
-        case 'catch':
-          drop(330, 0, .1, .13, 2.2);
-          ring(id ? 69 : 62, .028, .118, 1.62);
-          ring(id ? 74 : 69, .165, .099, 2.65);
-          water(t + .03, .093, .56, 1250);
-          break;
-        case 'miss':
-          drop(232, 0, .083, .36, .43);
-          water(t, .092, .38, 490);
-          break;
-        case 'charge':
-          drop(235, 0, .076, .17);
-          ring(id ? 71 : 66, .061, .073, 1.6);
-          break;
-        case 'gate':
-          water(t, .18, 1.4, 470);
-          ring(45, 0, .115); ring(57, .15, .07); ring(64, .36, .065);
-          break;
-        case 'home':
-          ring(50, 0, .1); ring(id ? 66 : 62, .14, .09); ring(69, .43, .077);
-          break;
-        case 'win':
-          [38, 57, 62, 66, 69, 74].forEach((n, i) => ring(n, [0, .09, .3, .51, .94, 1.6][i], .12 - i * .01, 5.5));
-          water(t + .35, .14, 3.6, 840);
-          break;
-        case 'lose':
-          water(t, .17, 2.8, 320);
-          ring(59, 0, .083); ring(54, .48, .074); ring(47, 1.15, .068, 4.5);
-          break;
-        case 'click':
-          drop(437, 0, .045, .082, .8);
-          break;
-      }
-    }
-
-    function stop() {
-      clearInterval(timer);
-      const t = ctx.currentTime;
-      main.gain.cancelScheduledValues(t);
-      main.gain.setTargetAtTime(0, t, .003);
-      for (const source of live) source.stop(t + .02);
-      setTimeout(() => main.disconnect(), 30);
-    }
-    return { play, stop };
-  }
-
-  function sync(reset = false) {
-    if (!ctx) return;
-    if (scene && (muted || paused || reset)) {
-      scene.stop();
-      scene = null;
-    }
-    if (muted || paused) {
-      if (!sleep) sleep = setTimeout(() => {
-        sleep = null;
-        if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
-      }, 60);
-    } else {
-      clearTimeout(sleep);
-      sleep = null;
-      if (ctx.state !== 'running') ctx.resume().catch(() => {});
-      if (!scene) scene = openScene();
-    }
-  }
-
-  window.seaSound = {
-    unlock() {
-      try {
-        if (!ctx) {
-          const Audio = window.AudioContext || window.webkitAudioContext;
-          if (!Audio) return;
-          ctx = new Audio();
-          buffers();
+  // One short stereo reflection. The random stream never touches the route RNG.
+  function room() {
+    const send = ctx.createConvolver(), rate = ctx.sampleRate;
+    const impulse = ctx.createBuffer(2, Math.floor(rate * 1.38), rate);
+    let seed = 259;
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel);
+      for (let i = 0; i < data.length; i++) {
+        const t = i / rate - .029;
+        if (t > 0) {
+          seed = seed * 16807 % 2147483647;
+          data[i] = (seed / 1073741824 - 1) * Math.min(1, t * 42) * Math.exp(-4.4 * t);
         }
-        sync();
-      } catch {
-        ctx?.close?.()?.catch(() => {});
-        ctx = null;
       }
-    },
+    }
+    send.buffer = impulse;
+    send.connect(filter(gain(mix, .42), 2450));
+    return send;
+  }
+
+  function sample(dest, buffer, t, offset, length, speed = 1) {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
+    source.connect(dest);
+    if (length) source.start(t, offset, length);
+    else {
+      source.loop = true;
+      source.start(t, offset);
+    }
+    return source;
+  }
+
+  function foley(name, time, amount, position, rate = 1) {
+    if (!sounds.fx || !scene) return;
+    const [offset, length] = clips[name];
+    sample(gain(pan(scene.fx, position), amount), sounds.fx, time, offset, length, rate);
+  }
+
+  function note(bus, t, f, amount, length, end = f, attack = .008) {
+    const osc = ctx.createOscillator();
+    const env = gain(bus, 0), a = env.gain;
+    osc.frequency.setValueAtTime(f, t);
+    if (f !== end) osc.frequency.exponentialRampToValueAtTime(end, t + length * .45);
+    a.setValueAtTime(0, t);
+    a.linearRampToValueAtTime(amount, t + attack);
+    a.exponentialRampToValueAtTime(.00005, t + length * .97);
+    a.linearRampToValueAtTime(0, t + length);
+    osc.connect(env);
+    osc.start(t);
+    osc.stop(t + length);
+  }
+
+  // The two helmets have different pitch centres. Their replies form a D add9.
+  function chime(bus, t, pitch, amount, length = 1.4) {
+    const f = hz(pitch);
+    note(bus, t, f, amount, length, f * .998, .011);
+    note(bus, t, f * 2.009, amount * .29, length * .38);
+    note(bus, t, f * 4.12, amount * .085, length * .16, f * 4.06, .0025);
+  }
+
+  // The attack of a small bubble is much faster than a pitched chime.
+  function fizz(bus, t, strength, size) {
+    for (let i = 0; i < 6; i++) {
+      const f = (420 + 92 * i + 113 * Math.sin(variant * 5 + i * 19)) * size;
+      note(bus, t + .031 * i + .003 * i * i, f, strength / (1 + i * .41),
+        .084 - .005 * i, f * 1.19, .002);
+    }
+  }
+
+  function openScene() {
+    const output = gain(mix, 1), colour = filter(output, 11000);
+    const fx = gain(output, 1), music = gain(colour, 1);
+    const fins = filter(gain(output, .5), 560);
+    fx.connect(hall);
+    return {output, colour, music, fx, fins, next:ctx.currentTime + .09,
+      bar:leg >= 4 ? 4 : leg >= 2 ? 2 : 0, lastRisk:-1, lastFlow:-1, lastDepth:-1};
+  }
+
+  function fadeOut(channel, t, seconds) {
+    const param = channel.gain;
+    param.cancelScheduledValues(t);
+    param.setTargetAtTime(0, t, seconds / 6);
+  }
+
+  function newDive(startAt) {
+    leg = startAt;
+    state = 'swim';
+    risk = current = 0;
+    if (!ctx) return;
+    if (scene) fadeOut(scene.output, ctx.currentTime, .15);
+    scene = openScene();
+    if (!startAt && dives++ % 2) scene.bar = 1;
+    lastStroke = [0, 0];
+    schedule();
+  }
+
+  // Two six-second phrases per region. Take a branch only at a musical seam.
+  function musicBar(s, t, index) {
+    const length = 6;
+    const g = gain(s.music, 0);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + .012);
+    g.gain.setValueAtTime(1, t + length - .08);
+    g.gain.linearRampToValueAtTime(0, t + length);
+    sample(g, sounds.score, t, 6 * index, length);
+  }
+
+  function schedule() {
+    if (!ctx || !scene || paused || hidden) return;
+    const s = scene, now = ctx.currentTime;
+    const diving = state === 'swim';
+    const target = diving ? leg : -1;
+    if (s.lastDepth !== target || s.lastRisk !== risk) {
+      const r = diving ? risk : 0;
+      const volume = (.81 + .034 * leg) * (1 - r * .79);
+      if (diving) s.music.gain.setTargetAtTime(volume, now, .18);
+      s.colour.frequency.setTargetAtTime(10800 - r * 9880, now, .23);
+      tide.gain.setTargetAtTime(diving ? .10 + leg * .008 : .047, now, .52);
+      s.lastDepth = target;
+      s.lastRisk = risk;
+    }
+    if (s.lastFlow !== current) {
+      stream.gain.setTargetAtTime(.076 * Math.abs(current), now, .25);
+      if (stream.position) stream.position.setTargetAtTime(current * .53, now, .3);
+      s.lastFlow = current;
+    }
+    if (diving && sounds.score && s.next < now + .16) {
+      const t = Math.max(now + .005, s.next);
+      const first = leg >= 4 ? 4 : leg >= 2 ? 2 : 0;
+      if (s.bar > first + 1 || (s.bar < first && s.bar !== 1)) s.bar = first;
+      musicBar(s, t, s.bar++);
+      s.next = t + 6;
+    }
+  }
+
+  function setup() {
+    const opened = ctx.currentTime, launching = state !== 'swim';
+    master = gain(ctx.destination, 0);
+    mix = ctx.createDynamicsCompressor();
+    mix.threshold.value = -12;
+    mix.ratio.value = 4;
+    mix.knee.value = 10;
+    mix.attack.value = .003;
+    mix.release.value = .23;
+    mix.connect(master);
+    hall = room();
+    tide = gain(mix, .052);
+    const p = pan(mix, .01);
+    stream = gain(filter(p, 1100), 0);
+    stream.position = p.pan;
+    scene = openScene();
+    for (const name of ['fx', 'sea', 'score']) {
+      const binary = atob(bank[name]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const context = ctx;
+      // Callback form also works on older WebKit. The first input never waits for a decode.
+      ctx.decodeAudioData(bytes.buffer, buffer => {
+        if (context !== ctx) return;
+        sounds[name] = buffer;
+        const now = ctx.currentTime;
+        if (name === 'sea') {
+          sample(tide, buffer, now, 0, 0);
+          sample(stream, buffer, now, 6.71, 0, 1.25);
+        }
+        if (name === 'fx' && launching && state === 'swim' && now - opened < .32)
+          foley('plunge', now, .32, 0);
+        schedule();
+      }, () => {});
+    }
+    setInterval(schedule, 80);
+  }
+
+  function sync() {
+    if (!ctx) return;
+    const stop = paused || hidden;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setTargetAtTime(stop || muted ? 0 : .89, now, .009);
+    clearTimeout(sleep);
+    if (stop) {
+      sleep = setTimeout(() => {
+        if ((paused || hidden) && ctx.state === 'running') ctx.suspend().catch(() => {});
+      }, 65);
+    } else if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+
+  function unlock() {
+    if (muted && !ctx) return;
+    try {
+      if (!ctx) {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        ctx = new Audio();
+        setup();
+      }
+      sync();
+    } catch {
+      ctx?.close?.()?.catch(() => {});
+      ctx = null;
+    }
+  }
+
+  function play(name, id = 0, x = 600, detail = 0) {
+    const previous = leg;
+    if (name === 'start') newDive(detail);
+    if (name === 'catch') leg = Math.min(5, leg + 1);
+    if (name === 'rescue' || name === 'lose' || name === 'surface') {
+      state = name;
+      current = risk = 0;
+    }
+    if (!ctx || !scene) return;
+    const t = ctx.currentTime + .004;
+    const position = place(x);
+    const bus = pan(scene.fx, position);
+    const ring = (n, delay, v, len) => chime(bus, t + delay, n, v, len);
+    const take = (clip, v, rate = 1, delay = 0) => foley(clip, t + delay, v, position, rate);
+    const jitter = 1 + Math.sin(++variant * 7.18) * .05;
+    switch (name) {
+      case 'start':
+        take('plunge', .32, detail ? 1.24 : 1);
+        note(bus, t, 128, .076, .81, 57, .03);
+        break;
+      case 'send':
+        take(id ? 'in' : 'out', .45, (id ? 1.04 : .84) * jitter);
+        take('in', .11, 1.49 * jitter, .113);
+        fizz(bus, t + .061, .075, .92 * jitter);
+        note(bus, t, id ? 161 : 134, .085, .38, id ? 239 : 191);
+        break;
+      case 'drift':
+        take('left', .054, .72 * jitter);
+        take('in', .051, 2.15 * jitter, .11);
+        break;
+      case 'catch': {
+        const reply = [[69,74,78],[62,69,74],[71,76,81],[66,69,76],[69,74,78],[62,69,74]][previous];
+        take('in', .202, 1.34 * jitter);
+        ring(reply[0], .014, .103, 1.44);
+        ring(reply[1], .136, .074, 1.92);
+        if (detail) {
+          ring(reply[2], .27, .044, 1.96);
+          take('plunge', .15, 1.42, .11);
+          take('valve', .05, .93, .17);
+        }
+        break;
+      }
+      case 'charge':
+        take('out', .119, 1.44 * jitter);
+        fizz(bus, t, .055, 1.68 * jitter);
+        ring(id ? 74 : 71, .036, .043, .86);
+        break;
+      case 'pop':
+        take('latch', .213, 1.79);
+        take('right', .15, 1.16);
+        note(bus, t, 528, .093, .24, 121, .003);
+        break;
+      case 'miss':
+        take('out', .235, .69 * jitter);
+        note(bus, t, 289, .103, .56, 84);
+        note(bus, t + .107, 187, .06, .28, 133);
+        break;
+      case 'pulse':
+        note(bus, t, 226, .044 + detail * .065, .178, 154, .012);
+        note(bus, t + .171, 242, .024 + detail * .043, .147, 168, .013);
+        note(bus, t, 116, .055 + detail * .114, .48, 53, .019);
+        note(bus, t + .171, 147, .034 + detail * .067, .32, 78, .017);
+        break;
+      case 'rescue':
+      case 'lose':
+      case 'surface': {
+        fadeOut(scene.music, t, name === 'surface' ? .63 : 1.24);
+        if (name === 'rescue') {
+          const ending = gain(scene.output, .96);
+          if (sounds.score) sample(ending, sounds.score, t + .23, 36, 12);
+          take('plunge', .19, .77, .18);
+        } else if (name === 'lose') {
+          take('valve', .066, .79);
+          ring(59, .11, .069, 1.65);
+          ring(50, .58, .077, 3.25);
+        } else {
+          fadeOut(scene.output, t, .5);
+          scene = openScene();
+        }
+        schedule();
+        break;
+      }
+      case 'home':
+        take('latch', .405, .81);
+        take('plunge', .18, .8, .015);
+        break;
+      case 'win':
+        ring(69, 0, .052, 2.7);
+        ring(74, .31, .053, 3.12);
+        break;
+      case 'click':
+        take('in', .11, 1.43);
+        break;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => { hidden = document.hidden; sync(); });
+  window.seaSound = {
+    available:!!(window.AudioContext || window.webkitAudioContext),
+    unlock, play,
     mute(on) { muted = !!on; sync(); },
     pause(on) { paused = !!on; sync(); },
-    danger(n) { risk = Math.max(0, Math.min(1, Number(n) || 0)); },
-    play(name, id = 0) {
-      if (name === 'start' || name === 'win' || name === 'lose') risk = 0;
-      if (name === 'start') {
-        phrase = 0;
-        sync(true);
-      }
-      if (scene) scene.play(name, id);
+    water(pressure, flow) {
+      risk = Math.round(pressure * 40) / 40;
+      current = Math.round(Math.max(-1, Math.min(1, flow / 265)) * 25) / 25;
+    },
+    stroke(id, x, speed) {
+      if (!ctx || !sounds.fx || !scene || speed < 121) return;
+      const now = ctx.currentTime;
+      if (now < lastStroke[id]) return;
+      const flip = ++variant % 2;
+      lastStroke[id] = now + .54 + .18 * flip;
+      const [offset, length] = clips[flip ? 'left' : 'right'];
+      const amount = .017 + .042 * Math.min(1, speed / 260);
+      sample(gain(pan(scene.fins, place(x)), amount), sounds.fx, now, offset, length,
+        (id ? 1.06 : .9) + .08 * Math.sin(variant * 14));
     }
   };
 })();

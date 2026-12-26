@@ -16,16 +16,16 @@
 
 ## A Breath Between Us
 
-Two divers. Six passes. One shelter glowing on the seafloor, **90 metres down**. Steer both divers on your own or share a keyboard with a friend.
+Two divers. Six passes. One shelter glowing on the seafloor, **90 metres down**. Steer both divers on your own or share a keyboard or touchscreen with a friend.
 
-1. **Pass air.** Swim below your partner and release a golden bubble. The dots trace where it will drift.
-2. **Meet it halfway.** The upper diver can swim left or right to intercept the bubble.
+1. **Pass air.** The lower diver releases a golden bubble. The dots trace where it will drift.
+2. **Meet it halfway.** Try passing right away, then swim left as the upper diver. Close the gap and catch the bubble to dive faster, trailing gold bubbles from your fins.
 3. **Return the favour.** The diver who caught the bubble sinks past the other one. Steer towards a golden vent to refill, then send a breath back up.
 
 | Read the current | Time your pass |
 | :--- | :--- |
 | ![At 22 metres, the current bends the projected path to the right](docs/current-en.jpg) | ![A bubble rising between two jellyfish at 78 metres](docs/crossing-en.jpg) |
-| The current pushes right. Try releasing the bubble a little to the left. | A jellyfish’s bell can pop the bubble. Wait for a gap or move before you pass. |
+| The current pushes right. Try releasing the bubble a little to the left. | A pink cross marks where a jellyfish would pop your bubble. Wait a beat or move before you pass. |
 
 ## Controls
 
@@ -35,10 +35,13 @@ Two divers. Six passes. One shelter glowing on the seafloor, **90 metres down**.
 | Solo · touch | Turn your device sideways and drag | Tap **Pass air** |
 | Local co-op · Red | `A` `D` | `Space` |
 | Local co-op · Blue | `←` `→` | `Enter` |
+| Local co-op · touch | Drag one diver each | The lower diver taps **Pass air** |
 
-In **Solo**, you switch divers as soon as you send a bubble. Follow the little triangle above your helmet. In **Local Co-op**, both divers can move at once. Press `Esc` or `P` to pause.
+In **Solo**, you switch divers as soon as you send a bubble. Follow the little triangle above your helmet. In **Local Co-op**, both divers can move at once. Press `Esc` or `P` to pause and `M` to toggle sound.
 
-**Going for a faster dive?** Try passing straight away, then swim the upper diver towards the bubble. If you run out of air, **Retry this leg** keeps the current and the jellyfish on the same schedule. After a successful dive, the next run changes the timing deeper down.
+**Dive again.** Once you have a full set of splits, look beside the depth after each catch. You'll see how far ahead of or behind your best run you are. If you run out of air, **Retry this leg** keeps the current and the jellyfish on the same schedule. After a successful dive, the timing changes deeper down.
+
+**Listen closely.** The piano calls and a cello answers. [Two Lights](assets/two-lights.mp3) changes with each stage of the dive. When air runs low, the music recedes and a heartbeat takes over.
 
 ## Play offline
 
@@ -48,7 +51,7 @@ Your browser keeps separate solo and co-op records. You can pause at any time. O
 
 ## Build from source
 
-If you change the [code](src) or [background art](assets), run this from the project folder with Node.js. No packages to install.
+If you change the [code](src), [art or audio](assets), run this from the project folder with Node.js. No packages to install.
 
 ```sh
 node build.cjs

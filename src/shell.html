@@ -45,8 +45,11 @@ h1{font-family:"STKaiti","KaiTi","Kaiti SC",serif;font-size:8.05cqw;line-height:
 #keys,.support{font-size:1.35cqw;line-height:1.6;color:#c3e3e5;letter-spacing:.04cqw;font-weight:500}
 #keys{margin:1.75cqw -3cqw 0}
 #hud{position:absolute;top:2.4cqw;left:3.25cqw;text-shadow:0 .15cqw .6cqw #001324}
-#depth{font:600 2.6cqw/1 Georgia,serif;letter-spacing:.08cqw;color:#e3ffff}
+#depth{display:inline-block;font:600 2.6cqw/1 Georgia,serif;letter-spacing:.08cqw;color:#e3ffff}
 #depth:after{content:' m';color:#c5e7e9;font-size:1.6cqw}
+#pace{margin-left:1.2cqw;font-size:1.42cqw;font-variant-numeric:tabular-nums;color:#d4ecec}
+#pace.ahead{color:#ffe18d}
+.touch #pace{font-size:1.84cqw}
 #route{display:flex;gap:.45cqw;margin-top:.9cqw}
 #route b{width:1.6cqw;height:.37cqw;border-radius:.4cqw;background:#bcf1f44a;box-shadow:0 0 .35cqw #021528}
 #route b.on{background:#ffd878;box-shadow:0 0 .54cqw #ffbc4c7a}
@@ -65,9 +68,11 @@ h1{font-family:"STKaiti","KaiTi","Kaiti SC",serif;font-size:8.05cqw;line-height:
 #sheet.won .btn{height:4.35cqw;font-size:1.6cqw}
 #resumeNote{margin-top:2.4cqw;font-size:1.45cqw;color:#bfdde5}
 #goHome{font-size:1.4cqw;color:#dbf1f6;padding:.65cqw 1.4cqw}
-.touch #cue{font-size:2.3cqw;bottom:3.3cqw;letter-spacing:.02cqw}
+.touch #cue{font-size:2.3cqw;bottom:3.3cqw;letter-spacing:.02cqw;min-height:7.25cqw;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.touch #hint{max-width:59cqw}
 .touch #cue small,.touch #keys{font-size:1.75cqw}
-.touch #send{padding:.85cqw 2cqw;font-size:2.05cqw}
+.touch #send{position:absolute;bottom:0;right:3.35cqw;min-width:15cqw;min-height:7.25cqw;justify-content:center;font-size:2.4cqw;background:#092e43ec;border:.21cqw solid #ffdf95;box-shadow:0 .3cqw 1cqw #00132299}
+.touch .btn{min-height:6.55cqw;font-size:2cqw}
 .touch .tool{width:5.65cqw;height:5.65cqw}
 .touch #keys{margin-inline:-4cqw}
 html:lang(en) body{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif}
@@ -84,6 +89,7 @@ html:lang(en) .touch #keys{font-size:1.89cqw}
 html:lang(en) #cue small{font-size:1.5cqw}
 html:lang(en) .touch #cue small{font-size:1.85cqw}
 html:lang(en) .touch #cue{bottom:2.8cqw}
+html:lang(en) .touch #keys{letter-spacing:0}
 #vertical{display:none}
 @media(max-aspect-ratio:4/5){
   #vertical{display:block;position:fixed;top:calc(50dvh + 36vw);font-size:14px;color:#aed1d7;letter-spacing:1px;text-align:center}
@@ -107,7 +113,7 @@ html:lang(en) .touch #cue{bottom:2.8cqw}
 </div>
 </div>
 <div id="dive" class="layer" hidden>
-<div id="hud"><div id="depth"></div><div id="route"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+<div id="hud"><div id="depth"></div><span id="pace" hidden></span><div id="route"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
 <div id="cue"><span id="hint"></span><button id="send"><kbd>空格</kbd><span>送气</span></button><small id="extra"></small></div>
 </div>
 <div id="sheet" class="layer" hidden>

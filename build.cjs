@@ -1,10 +1,13 @@
 const fs = require('node:fs'), path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname,name),'utf8');
 const art = fs.readFileSync(path.join(__dirname, 'assets', 'depth.png')).toString('base64');
+const sounds = { score:'two-lights.mp3', sea:'blue-water.mp3', fx:'brass-and-air.wav' };
+const bank = Object.fromEntries(Object.entries(sounds).map(([id, file]) =>
+  [id, fs.readFileSync(path.join(__dirname, 'assets', file)).toString('base64')]));
 function script(file) {
   const src = read('src/'+file+'.js');
   new Function(src);
-  return src;
+  return file === 'audio' ? src.replace('/*SOUND_BANK*/{}', () => JSON.stringify(bank)) : src;
 }
 const inline = files => '<script>'+files.map(script).join('\n;\n').replace(/<\/script/gi,'<\\/script')+'</script>';
 const html = read('src/shell.html')
