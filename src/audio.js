@@ -169,7 +169,7 @@
     if (diving && sounds.score && s.next < now + .16) {
       const t = Math.max(now + .005, s.next);
       const first = leg >= 4 ? 4 : leg >= 2 ? 2 : 0;
-      if (s.bar > first + 1 || (s.bar < first && s.bar !== 1)) s.bar = first;
+      if (s.bar < first || s.bar > first + 1) s.bar = first;
       musicBar(s, t, s.bar++);
       s.next = t + 6;
     }
@@ -269,26 +269,36 @@
         fizz(bus, t + .061, .075, .92 * jitter);
         note(bus, t, id ? 161 : 134, .085, .38, id ? 239 : 191);
         break;
-      case 'drift':
-        take('left', .054, .72 * jitter);
-        take('in', .051, 2.15 * jitter, .11);
+      case 'drift': {
+        // Follow the bubble across the band. The bed of water stays in place.
+        const strength = Math.min(1, Math.abs(detail) / 250);
+        const sweep = pan(scene.fx, position || .001);
+        if (sweep.pan) {
+          sweep.pan.setValueAtTime(position, t);
+          sweep.pan.linearRampToValueAtTime(place(x + detail * 1.16), t + .7);
+        }
+        if (sounds.fx) {
+          const [offset, length] = clips[detail > 0 ? 'right' : 'left'];
+          sample(gain(sweep, .036 + .064 * strength), sounds.fx, t, offset, length, .75 * jitter);
+        }
+        fizz(sweep, t + .11, .023 + .027 * strength, (1.05 + .46 * strength) * jitter);
         break;
+      }
       case 'catch': {
         const reply = [[69,74,78],[62,69,74],[71,76,81],[66,69,76],[69,74,78],[62,69,74]][previous];
         take('in', .202, 1.34 * jitter);
         ring(reply[0], .014, .103, 1.44);
         ring(reply[1], .136, .074, 1.92);
         if (detail) {
-          ring(reply[2], .27, .044, 1.96);
-          take('plunge', .15, 1.42, .11);
-          take('valve', .05, .93, .17);
+          ring(reply[2], .27, .061, 1.78);
+          take('plunge', .16, 1.42, .11);
         }
         break;
       }
       case 'charge':
         take('out', .119, 1.44 * jitter);
         fizz(bus, t, .055, 1.68 * jitter);
-        ring(id ? 74 : 71, .036, .043, .86);
+        ring(id ? 74 : 71, .036, .039, .64);
         break;
       case 'pop':
         take('latch', .213, 1.79);

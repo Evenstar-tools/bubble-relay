@@ -39,9 +39,9 @@ Two divers. Six passes. One shelter glowing on the seafloor, **90 metres down**.
 
 In **Solo**, you switch divers as soon as you send a bubble. Follow the little triangle above your helmet. In **Local Co-op**, both divers can move at once. Press `Esc` or `P` to pause and `M` to toggle sound.
 
-**Dive again.** Once you have a full set of splits, look beside the depth after each catch. You'll see how far ahead of or behind your best run you are. If you run out of air, **Retry this leg** keeps the current and the jellyfish on the same schedule. After a successful dive, the timing changes deeper down.
+**Dive again.** A fresh dive moves the vents and the fork and changes the tide. If you run out of air, **Retry this leg** keeps the current and the jellyfish on the same schedule. Once you have a full set of splits, look beside the depth after each catch to see how far ahead of or behind your best run you are.
 
-**Listen closely.** The piano calls and a cello answers. [Two Lights](assets/two-lights.mp3) changes with each stage of the dive. When air runs low, the music recedes and a heartbeat takes over.
+**Listen closely.** When the current carries your bubble sideways, its sound follows it. The piano calls and a cello answers. [Two Lights](assets/two-lights.mp3) changes with each stage of the dive. When air runs low, the music recedes and a heartbeat takes over.
 
 ## Play offline
 

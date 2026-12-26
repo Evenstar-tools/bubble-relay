@@ -404,7 +404,7 @@ const diveCopy=(()=>{
     if (diving && sounds.score && s.next < now + .16) {
       const t = Math.max(now + .005, s.next);
       const first = leg >= 4 ? 4 : leg >= 2 ? 2 : 0;
-      if (s.bar > first + 1 || (s.bar < first && s.bar !== 1)) s.bar = first;
+      if (s.bar < first || s.bar > first + 1) s.bar = first;
       musicBar(s, t, s.bar++);
       s.next = t + 6;
     }
@@ -504,26 +504,36 @@ const diveCopy=(()=>{
         fizz(bus, t + .061, .075, .92 * jitter);
         note(bus, t, id ? 161 : 134, .085, .38, id ? 239 : 191);
         break;
-      case 'drift':
-        take('left', .054, .72 * jitter);
-        take('in', .051, 2.15 * jitter, .11);
+      case 'drift': {
+        // Follow the bubble across the band. The bed of water stays in place.
+        const strength = Math.min(1, Math.abs(detail) / 250);
+        const sweep = pan(scene.fx, position || .001);
+        if (sweep.pan) {
+          sweep.pan.setValueAtTime(position, t);
+          sweep.pan.linearRampToValueAtTime(place(x + detail * 1.16), t + .7);
+        }
+        if (sounds.fx) {
+          const [offset, length] = clips[detail > 0 ? 'right' : 'left'];
+          sample(gain(sweep, .036 + .064 * strength), sounds.fx, t, offset, length, .75 * jitter);
+        }
+        fizz(sweep, t + .11, .023 + .027 * strength, (1.05 + .46 * strength) * jitter);
         break;
+      }
       case 'catch': {
         const reply = [[69,74,78],[62,69,74],[71,76,81],[66,69,76],[69,74,78],[62,69,74]][previous];
         take('in', .202, 1.34 * jitter);
         ring(reply[0], .014, .103, 1.44);
         ring(reply[1], .136, .074, 1.92);
         if (detail) {
-          ring(reply[2], .27, .044, 1.96);
-          take('plunge', .15, 1.42, .11);
-          take('valve', .05, .93, .17);
+          ring(reply[2], .27, .061, 1.78);
+          take('plunge', .16, 1.42, .11);
         }
         break;
       }
       case 'charge':
         take('out', .119, 1.44 * jitter);
         fizz(bus, t, .055, 1.68 * jitter);
-        ring(id ? 74 : 71, .036, .043, .86);
+        ring(id ? 74 : 71, .036, .039, .64);
         break;
       case 'pop':
         take('latch', .213, 1.79);
@@ -1137,28 +1147,73 @@ function label(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function show(id,on){if($(id).hidden===!!on)$(id).hidden=!on}
 function person(id,x,y){return {id,x,y,vx:0,vy:0,shift:0,dir:id?-1:1,reach:0,panic:0,aimX:id?-1:1,aimY:0,scale:1.12}}
 const TOP=184, BASE=462, STEP=BASE-TOP, EDGE=141, LAST=5, SKY=164;
-const path=[
-  {x:477,seconds:23,flow:0},
-  {x:307,seconds:19,flow:126},
-  {x:849,seconds:17,flow:-228},
-  {x:358,other:806,seconds:16,flow:0,cap:[[595,228,1.45,0]]},
-  {x:885,seconds:16,flow:-222,cap:[[692,185,1.72,1.62]]},
-  {x:342,seconds:17,flow:212,cap:[[461,146,1.71,1],[795,134,1.95,4]]}
-];
-// Phase offsets for the fork, crossing and last pulse. A checkpoint keeps the same tide.
-const tides=[[0,0,0],[2.85,3.14,2.45],[1.42,-1.68,-1.95]];
-let tide=-1,queuedUntil=-1,previousBest=0;
+// A run owns its currents and jelly clocks. A retry only rewinds stageTime.
+function chart(previous,random=Math.random){
+  // Check both sides of the fork. Don't offer three dives almost in place or
+  // a long zigzag just because a player picked the other vent.
+  let best,cost=Infinity;
+  for(let trial=0;trial<32;trial++){
+    const route=drawCourse(previous,random);
+    let penalty=0;
+    for(const alternate of [false,true]){
+      const xs=route.map(v=>alternate&&v.other?v.other:v.x);
+      let travel=0;
+      for(let i=1;i<xs.length;i++){
+        travel+=abs(xs[i]-xs[i-1]);
+        if(i<3)continue;
+        const a=xs[i-2],b=xs[i-1],c=xs[i];
+        penalty+=max(0,175-(max(a,b,c)-min(a,b,c)));
+      }
+      penalty+=max(0,1130-travel,travel-2240);
+    }
+    if(penalty<cost){best=route;cost=penalty}
+    if(!cost)break;
+  }
+  return best
+}
+function drawCourse(previous,random){
+  const between=(lo,hi)=>lo+(hi-lo)*random();
+  const pick=list=>list[Math.floor(random()*list.length)];
+  // Returning to the same bank is fine if the approach is different.
+  const opening=pick([276,399,801,924].filter(x=>!previous||abs(x-previous[1].x)>113));
+  const first=sign(opening-600),hook=random()<.39;
+  const bank=hook?first:-first;
+  const middle=hook?-first:random()<.65?first:-first;
+  const cross=-middle;
+  const end=random()<.71?middle:cross;
+  const fork=pick([2,3,4].filter(i=>!previous?.[i].other));
+  const phase=()=>between(0,2*PI);
+  const swell=phase();
+  // A bend takes you back through midwater. Carrying straight on can leave
+  // the receiver a whole current-width short, even after a short descent.
+  const levels=[
+    {x:477,seconds:23,flow:0},
+    {x:round(opening+between(-28,28)),seconds:19,flow:-first*round(between(108,154))},
+    {x:600+bank*round(hook?between(50,103):between(187,324)),seconds:17,flow:-bank*round(between(201,246))},
+    {x:600+middle*round(between(166,249)),seconds:16,flow:0,
+      shift:phase(),cap:[[600,between(217,264),between(1.36,1.62),0]]},
+    {x:600+cross*round(between(196,299)),seconds:16,flow:-cross*round(between(173,236)),
+      shift:phase(),cap:[[600+cross*83,between(176,210),between(1.53,1.87),0]]},
+    // One shared clock keeps a usable gap every swell, even on a slow descent.
+    {x:600+end*round(end===cross?between(123,169):between(203,301)),seconds:17,flow:-end*round(between(194,234)),
+      shift:swell,pulse:swell+between(2.7,3.65),cap:[[409,between(133,150),1.87,0],[791,between(133,150),1.87,PI]]}
+  ];
+  // Both vents share the visible current. Allow a full drift plus off-centre launches.
+  const split=levels[fork];
+  split.other=600-sign(split.x-600)*round(split.flow?between(127,176):between(164,245));
+  if(fork===4)split.cap=[[600,241,1.57,0]];
+  return levels
+}
+let path,queuedUntil=-1,previousBest=0;
 let splits=[],bestSplits=[];
 let surge=false,beatIn=0,beatAge=2,wake=[];
 const BUFFER=.16;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mode='title',duo=false,quiet=store.read('silent')==='1',t=0,last=0,session=0;
-let ds,level,lead,air,phase,stageTime,pan,bubble,ventX,drift,fresh,warm,recover,notice='',noticeFor=0,waitFor=0,complete=0,retries=0,stageMiss=0,perfect=0,checkpoint,arrival,mirror=1;
+let ds,level,lead,air,phase,stageTime,pan,bubble,ventX,drift,fresh,warm,recover,notice='',noticeFor=0,waitFor=0,complete=0,retries=0,stageMiss=0,perfect=0,checkpoint,arrival;
 let sparks=[],rings=[],held=new Set(),pointers=new Map(),menuInfo=false;
 const yTop=()=>TOP+STEP*level;
 const yLow=()=>BASE+STEP*level;
-const bearing=()=>level>=4&&tide===1?-mirror:mirror;
-const project=x=>bearing()>0?x:1200-x;
 const active=()=>phase==='flight'?1-lead:lead;
 const pressure=()=>clamp(1-air/5.8);
 const text=diveCopy;
@@ -1202,7 +1257,7 @@ function resetLevel(){
   phase=level?'sink':'ready';
   bubble=null;stageTime=0;warm=0;recover=0;noticeFor=0;notice='';stageMiss=0;
   pan=max(0,level-1)*SKY;drift=0;
-  air=path[level].seconds;ventX=project(path[level].x);
+  air=path[level].seconds;ventX=path[level].x;
   fresh=level===0;waitFor=level?(surge?.14:.28):0;
   if(level)ds[lead].dir=sign(ventX-ds[lead].x)||-1;
   ds[1-lead].dir=sign(ds[lead].x-ds[1-lead].x)||1;
@@ -1229,12 +1284,9 @@ function begin(pair){
   splits=[];
   bestSplits=(store.read(key+'.splits')||'').split(',').map(Number);
   // Old saves have a finish time only. Never infer a split from an average.
-  if(bestSplits.length!==path.length||bestSplits[LAST]!==round(previousBest*10)||
+  if(bestSplits.length!==LAST+1||bestSplits[LAST]!==round(previousBest*10)||
     !bestSplits.every((n,i)=>Number.isInteger(n)&&n>(bestSplits[i-1]||0)))bestSplits=[];
-  if(mode==='title'||mode==='won'){
-    mirror=Math.random()<.5?-1:1;
-    tide=tide<0?0:(tide+1+Math.floor(Math.random()*2))%3
-  }
+  if(mode==='title'||mode==='won')path=chart(path);
   mode='play';duo=pair;session=0;level=0;complete=0;retries=0;perfect=0;
   checkpoint=[person(0,488,BASE),person(1,674,TOP)];
   sparks=[];rings=[];clean();resetLevel();ui();cv.focus({preventScroll:true});cue()
@@ -1278,11 +1330,12 @@ function cue(){
     hint=text.vent+(abs(ventX-d.x)<54?'':ventX<d.x?'  ←':'  →');
     if(level===1)sub=duo?text.diveDuo:text.diveSolo;
     if(level===2)sub=text.faster;
-    if(level===3){hint=text.fork;sub=text.jelly}
+    if(level===3)sub=text.jelly;
+    if(path[level].other)hint=text.fork;
     if(level===5)sub=text.last;
   }else if(phase==='ready'||ready){
     if(!level){hint=abs(d.x-above.x)<50?text.aligned:duo?text.below:text.firstPass;sub=keyInfo()}
-    else if(level<3)hint=path[level].flow*mirror>0?text.right:text.left;
+    else if(level<3)hint=path[level].flow>0?text.right:text.left;
     else hint=text.gap;
     if(duo&&!touch&&level>0)sub=keyInfo();
   }else if(phase==='flight'){
@@ -1375,12 +1428,12 @@ function makeRoom(h){
 }
 function flowAt(at){
   const spec=path[level];
-  return spec.flow*bearing()*(level===5?(.78+.52*sin(at*1.87+tides[tide][2])):1)
+  return spec.flow*(level===5?(.78+.52*sin(at*1.87+spec.pulse)):1)
 }
 function offset(y){return clamp((72-abs(y-(yLow()-STEP*.5)))/19)}
 function caps(at){
-  const shift=tides[tide][level-3]||0;
-  return (path[level].cap||[]).map(([x,a,f,p],i)=>({x:project(x+a*sin(f*at+p+shift)),y:yLow()-STEP/2+sin(at*2.24+i*1.5+shift)*17+(i?22:-10),r:level===5?38:42}))
+  const shift=path[level].shift||0;
+  return (path[level].cap||[]).map(([x,a,f,p],i)=>({x:x+a*sin(f*at+p+shift),y:yLow()-STEP/2+sin(at*2.24+i*1.5+shift)*17+(i?22:-10),r:level===5?38:42}))
 }
 function hazard(b,at){
   return caps(at).some(j=>((b.x-j.x)/(j.r+12))**2+((b.y-j.y+5)/(j.r*.65+13))**2<1)
@@ -1391,7 +1444,7 @@ function fly(h){
   up(b,h,stageTime);
   if(hazard(b,stageTime)){failBubble(text.popped);return}
   if(!b.drift&&path[level].flow&&offset(b.y)>.1){
-    b.drift=true;snd.play('drift',lead,b.x)
+    b.drift=true;snd.play('drift',lead,b.x,flowAt(stageTime))
   }
   if(hypot(d.x-b.x,d.y-b.y)<51){caught();return}
   if(b.y<d.y-53||b.x<67||b.x>1133)failBubble(text.missed)
@@ -1444,7 +1497,7 @@ function move(d,h){
   if(phase==='sink'&&d.id===lead&&waitFor<=0){
     const dy=yLow()-d.y;
     const other=path[level].other;
-    if(other)ventX=project(d.x)<(other+path[level].x)/2?project(path[level].x):project(other);
+    if(other)ventX=abs(d.x-other)<abs(d.x-path[level].x)?other:path[level].x;
     const pull=smooth((134-abs(ventX-d.x))/104);
     const speed=surge?237+192*pull:169+123*pull;
     d.vy=min(speed*(.37+.63*smooth((stageTime-(surge?.1:.23))/.37)),dy*9.8);
@@ -1534,9 +1587,9 @@ function draw(){
   if(!over){
     if(path[level].flow)stream(yLow()-STEP*.5,flowAt(stageTime),drift);
     if(phase==='sink'){
-      const y=off+min(658,yLow()-off);
-      vent(project(path[level].x),y,t);
-      if(path[level].other)vent(project(path[level].other),y,t);
+      const y=off+min(550,yLow()-off);
+      vent(path[level].x,y,t);
+      if(path[level].other)vent(path[level].other,y,t);
     }
     for(const j of caps(stageTime)){
       // Let the next shoal emerge above the captions as the camera follows the dive.
