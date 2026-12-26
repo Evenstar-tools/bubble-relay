@@ -2,6 +2,8 @@
   <a href="https://evenstar-tools.github.io/bubble-relay/"><img src="docs/cover.png" width="100%" alt="借我一口气，点击封面在线试玩"></a>
 </p>
 
+<p align="center"><strong>A Breath Between Us</strong> &nbsp; · &nbsp; <a href="https://evenstar-tools.github.io/bubble-relay/?lang=en">Play in English</a> &nbsp; · &nbsp; <a href="README.en.md">English guide</a></p>
+
 <p align="center"><strong>我们要往下，气泡却只往上。</strong></p>
 
 <p align="center">
@@ -40,7 +42,7 @@
 
 ## 离线游玩与构建
 
-下载 ZIP，解压后用浏览器打开 `docs/index.html`。游戏的画面和声音都在这个文件里，单独拷走也能玩。
+下载 ZIP，解压后用浏览器打开 `docs/index.html`。点标题画面上的语言按钮可切换中英文。游戏的画面和声音都在这个文件里，单独拷走也能玩。
 
 单人和双人的最快用时分别保存在当前浏览器。中途重试仍然能通关，只有一口气游完全程才会刷新纪录。
 

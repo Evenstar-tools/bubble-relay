@@ -34,11 +34,12 @@ const bearing=()=>level>=4&&tide===1?-mirror:mirror;
 const project=x=>bearing()>0?x:1200-x;
 const active=()=>phase==='flight'?1-lead:lead;
 const pressure=()=>clamp(1-air/5.8);
-const keyInfo=()=>duo?'红  A D 移动 · 空格送气　　蓝  ← → 移动 · 回车送气':touch?'左右拖动游泳，点「送气」后换人':'A D 或 ← → 游泳　·　空格送气　·　自动换人';
+const text=diveCopy;
+const keyInfo=()=>duo?text.duoHelp:touch?text.touchHelp:text.soloHelp;
 if(touch)$('bay').classList.add('touch');
 function introInfo(two=false){
   menuInfo=two;
-  label('keys',two?(touch?'双人同屏需外接键盘':'红  A D ＋ 空格　　 蓝  ← → ＋ 回车'):(touch?'左右拖动游泳　·　送气后自动换人':'← → 游泳　·　空格送气　·　自动换人'))
+  label('keys',two?(touch?text.touchDuo:text.duoKeys):(touch?text.touchKeys:text.soloKeys))
 }
 introInfo();
 for(const id of ['one','two']){
@@ -47,7 +48,7 @@ for(const id of ['one','two']){
 }
 function soundUI(){
   snd.mute(quiet);$('sound').classList.toggle('off',quiet);
-  const str=quiet?'打开声音':'关闭声音';
+  const str=quiet?text.unmute:text.mute;
   $('sound').title=str;$('sound').setAttribute('aria-label',str);
 }
 soundUI();
@@ -78,20 +79,18 @@ function resetLevel(){
   ds[lead].reserve=level?.36:1;ds[1-lead].reserve=.36;
 }
 function ui(){
-  show('title',mode==='title');
+  show('title',mode==='title');show('language',mode==='title');
   show('dive',mode==='play');show('pause',mode==='play');
   const overlay=['paused','lost','won'].includes(mode);
   show('sheet',overlay);$('sheet').classList.toggle('won',mode==='won');
   if(!overlay)return;
   const won=mode==='won',pause=mode==='paused';
-  label('status',won?'两个人，都到了。':pause?'暂停下潜':'差一口气');
-  label('again',won?'再潜一次':pause?'继续下潜':'从这段再试');
-  label('other',won?'回到海面':'从头开始');
+  label('status',won?text.won:pause?text.paused:text.lost);
+  label('again',won?text.again:pause?text.resume:text.retry);
+  label('other',won?text.surface:text.restart);
   show('resumeNote',!won);
-  const result=duo?'双人':'单人';
-  const diff=round(previousBest*10)-round(session*10);
-  const comparison=previousBest&&!retries?'　·　'+(diff>0?'刷新纪录，快了 '+(diff/10).toFixed(1)+' 秒':diff===0?'追平纪录':'距纪录 '+(-diff/10).toFixed(1)+' 秒'):'';
-  label('result',won?(result+' '+session.toFixed(1)+' 秒　·　'+(perfect===6?'六次交接，一气呵成':perfect+' / 6 次一发接住')+comparison):pause?keyInfo():((1-lead?'蓝':'红')+'潜水员耗尽了氧气　·　已完成 '+level+' / 6 次交接'));
+  const diff=previousBest&&!retries?round(previousBest*10)-round(session*10):null;
+  label('result',won?text.score(duo,session,perfect,diff):pause?keyInfo():text.outOfAir(1-lead,level));
 }
 function begin(pair){
   unlock();snd.pause(false);snd.play('start');
@@ -132,25 +131,25 @@ function cue(){
   label('depth',String(depth));[...$('route').children].forEach((b,i)=>b.classList.toggle('on',i<done));
   let hint='',sub='',ready=phase==='ready'&&recover<=0||atLip();
   if(phase==='sink'&&!ready){
-    hint='游向金色气泉'+(abs(ventX-d.x)<54?'':ventX<d.x?'  ←':'  →');
-    if(level===1)sub=duo?'蓝潜水员向下接力，红潜水员在上方接气':'会自动下潜，左右游向气泉';
-    if(level===2)sub='水流更急了';
-    if(level===3){hint='任选一处气泉';sub='水母的伞盖会碰破气泡'}
-    if(level===5)sub='最后一次交接';
+    hint=text.vent+(abs(ventX-d.x)<54?'':ventX<d.x?'  ←':'  →');
+    if(level===1)sub=duo?text.diveDuo:text.diveSolo;
+    if(level===2)sub=text.faster;
+    if(level===3){hint=text.fork;sub=text.jelly}
+    if(level===5)sub=text.last;
   }else if(phase==='ready'||ready){
-    if(!level){hint=abs(d.x-above.x)<50?'已经对准了':'游到同伴下方';sub=keyInfo()}
-    else if(level<3)hint='水流会把气泡推向'+(path[level].flow*mirror>0?'右边':'左边');
-    else hint='看准空隙';
+    if(!level){hint=abs(d.x-above.x)<50?text.aligned:text.below;sub=keyInfo()}
+    else if(level<3)hint=path[level].flow*mirror>0?text.right:text.left;
+    else hint=text.gap;
     if(duo&&level>0)sub=keyInfo();
   }else if(phase==='flight'){
-    hint=(duo?(lead?'红':'蓝')+'潜水员，':'')+'接住气泡';
-    sub=!level&& !duo ? (touch?'拖动上方的潜水员':'已换人，左右移动接气'):'';
+    hint=text.catchHint(1-lead,duo);
+    sub=!level&& !duo ? (touch?text.drag:text.swapped):'';
   }
   if(noticeFor>0&&phase!=='flight'){hint=notice;sub=''}
   show('send',ready);
   const k=$('send').firstElementChild;
   k.hidden=touch&&!duo;
-  const sendKey=duo&&lead?'回车':'空格';
+  const sendKey=duo&&lead?text.enter:text.space;
   if(k.textContent!==sendKey)k.textContent=sendKey;
   label('hint',hint);label('extra',sub);
   show('extra',!!sub);show('cue',phase!=='finish')
@@ -238,9 +237,9 @@ function up(b,h,at){b.x+=flowAt(at)*offset(b.y)*h;b.y-=151*h}
 function fly(h){
   const b=bubble,d=ds[1-lead];b.age+=h;
   up(b,h,stageTime);
-  if(hazard(b,stageTime)){failBubble('被水母碰破了，等它游开');return}
+  if(hazard(b,stageTime)){failBubble(text.popped);return}
   if(hypot(d.x-b.x,d.y-b.y)<51){caught();return}
-  if(b.y<d.y-53||b.x<67||b.x>1133)failBubble('错过了，再送一口气')
+  if(b.y<d.y-53||b.x<67||b.x>1133)failBubble(text.missed)
 }
 function finished(h){
   complete+=h;

@@ -1,12 +1,16 @@
 const fs = require('node:fs'), path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname,name),'utf8');
 const art = fs.readFileSync(path.join(__dirname, 'assets', 'depth.png')).toString('base64');
-const code = ['audio','diver','sea','game'].map(file => {
+function script(file) {
   const src = read('src/'+file+'.js');
   new Function(src);
   return src;
-}).join('\n;\n');
-const html = read('src/shell.html').replace('<!--CODE-->',()=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>').replace('SEA_DATA',()=> 'data:image/png;base64,'+art);
+}
+const inline = files => '<script>'+files.map(script).join('\n;\n').replace(/<\/script/gi,'<\\/script')+'</script>';
+const html = read('src/shell.html')
+  .replace('<!--STRINGS-->',()=>inline(['strings']))
+  .replace('<!--CODE-->',()=>inline(['audio','diver','sea','game']))
+  .replace('SEA_DATA',()=> 'data:image/png;base64,'+art);
 fs.writeFileSync(path.join(__dirname,'借我一口气.html'),html,'utf8');
 fs.mkdirSync(path.join(__dirname,'docs'),{recursive:true});
 fs.writeFileSync(path.join(__dirname,'docs','index.html'),html,'utf8');

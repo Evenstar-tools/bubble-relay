@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>借我一口气 · 深海接力</title>
+<title>借我一口气 · A Breath Between Us</title>
 <meta name="description" content="两个人都要往下潜，救命的气泡却只往上飘。单人接力或双人同屏，穿过洋流，把彼此送到海底。">
-<meta property="og:title" content="借我一口气">
+<meta property="og:title" content="借我一口气 · A Breath Between Us">
 <meta property="og:description" content="两个人都要往下潜，救命的气泡却只往上飘。单人接力或双人同屏，穿过洋流，把彼此送到海底。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://evenstar-tools.github.io/bubble-relay/">
@@ -27,6 +27,8 @@ button:active{transform:translateY(.1cqw) scale(.97)}
 .tools{position:absolute;top:2.35cqw;right:2.65cqw;display:flex;gap:1cqw;z-index:9}
 .tool{border:.1cqw solid #c9fbf849;border-radius:50%;width:3.8cqw;height:3.8cqw;display:grid;place-items:center;background:#021d31a6;color:#e0fffa}
 .tool svg{width:52%;height:52%;overflow:visible}
+#language{font-size:1.32cqw;width:5cqw;border-radius:3cqw}
+.touch #language{width:7cqw;font-size:1.94cqw}
 #sound.off .waves,#sound:not(.off) .off{display:none}
 #title{background:linear-gradient(90deg,#000d2585 0,#021a3145 35%,transparent 67%)}
 #mast{position:absolute;left:6.6cqw;top:17.8cqw;text-align:center;width:45.6cqw;filter:drop-shadow(0 .4cqw .6cqw #0014289c)}
@@ -68,6 +70,20 @@ h1{font-family:"STKaiti","KaiTi","Kaiti SC",serif;font-size:8.05cqw;line-height:
 .touch #send{padding:.85cqw 2cqw;font-size:2.05cqw}
 .touch .tool{width:5.65cqw;height:5.65cqw}
 .touch #keys{margin-inline:-4cqw}
+html:lang(en) body{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif}
+html:lang(en) #mast{top:13.7cqw}
+html:lang(en) h1,html:lang(en) #sheet h2{font-family:Georgia,"Palatino Linotype","Times New Roman",serif}
+html:lang(en) h1{font-size:7.25cqw;line-height:.99;letter-spacing:-.23cqw;-webkit-text-stroke:0;white-space:pre}
+html:lang(en) .folio{display:none}
+html:lang(en) .tagline{font:italic 2.05cqw/1.5 Georgia,"Times New Roman",serif;letter-spacing:.025cqw;margin-top:1.85cqw;color:#dff7ee}
+html:lang(en) #mast .actions{margin-top:3.05cqw}
+html:lang(en) .btn{letter-spacing:.02cqw;min-width:13.1cqw}
+html:lang(en) #keys,html:lang(en) #cue,html:lang(en) #cue small,html:lang(en) #send{letter-spacing:.025cqw}
+html:lang(en) #keys{font-size:1.48cqw}
+html:lang(en) .touch #keys{font-size:1.89cqw}
+html:lang(en) #cue small{font-size:1.5cqw}
+html:lang(en) .touch #cue small{font-size:1.85cqw}
+html:lang(en) .touch #cue{bottom:2.8cqw}
 #vertical{display:none}
 @media(max-aspect-ratio:4/5){
   #vertical{display:block;position:fixed;top:calc(50dvh + 36vw);font-size:14px;color:#aed1d7;letter-spacing:1px;text-align:center}
@@ -92,17 +108,19 @@ h1{font-family:"STKaiti","KaiTi","Kaiti SC",serif;font-size:8.05cqw;line-height:
 </div>
 <div id="dive" class="layer" hidden>
 <div id="hud"><div id="depth"></div><div id="route"><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
-<div id="cue"><span id="hint"></span><button id="send"><kbd>空格</kbd>送气</button><small id="extra"></small></div>
+<div id="cue"><span id="hint"></span><button id="send"><kbd>空格</kbd><span>送气</span></button><small id="extra"></small></div>
 </div>
 <div id="sheet" class="layer" hidden>
 <section><h2 id="status"></h2><p id="result" class="support"></p><div class="actions"><button class="btn" id="again"></button><button class="btn alt" id="other"></button></div><div id="resumeNote"><button id="goHome">回到海面</button></div></section>
 </div>
 <div class="tools">
+<button id="language" class="tool" lang="en" aria-label="Play in English" title="Play in English">EN</button>
 <button id="sound" class="tool" aria-label="关闭声音" title="关闭声音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.9"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor" stroke="none"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
 <button id="pause" hidden class="tool" aria-label="暂停" title="暂停 · Esc"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M8 5v14m8-14v14"/></svg></button>
 </div>
-<img id="seabed" alt="" hidden src="SEA_DATA">
 </main>
 <p id="vertical">横过来，海底会更宽。</p>
+<!--STRINGS-->
+<img id="seabed" alt="" hidden src="SEA_DATA">
 <!--CODE-->
 </body></html>
